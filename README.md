@@ -1,20 +1,15 @@
 # OpenPrintBench
 
-OpenPrintBench is an independent, local-first toolkit for reproducible slicer
-regression plans and physical-print evidence. It is designed to work with
-desktop slicers already installed by the user, beginning with Bambu Studio and
-later OrcaSlicer.
+OpenPrintBench prints a JSON plan for slicing an STL or 3MF with Bambu Studio.
+The plan records the input fingerprint, the detected slicer version and the
+arguments you would pass to the slicer. You can compare two plans before
+running either one.
 
-The first development milestone can:
-
-- discover a local Bambu Studio or OrcaSlicer executable;
-- report the detected slicer version without using a cloud account;
-- fingerprint an STL or 3MF input;
-- produce an inspectable, shell-free Bambu Studio slicing command;
-- emit a JSON plan that can become part of a reproducible regression report.
+The `doctor` command probes local installations of Bambu Studio and OrcaSlicer.
+Only Bambu Studio supports planning in this version.
 
 OpenPrintBench does not upload models, control printers, use Bambu Cloud,
-request access tokens, or load proprietary network plugins.
+request access tokens or load proprietary network plugins.
 
 > [!IMPORTANT]
 > OpenPrintBench is not affiliated with, endorsed by, or sponsored by Bambu Lab
@@ -23,18 +18,15 @@ request access tokens, or load proprietary network plugins.
 
 ## Status
 
-Pre-alpha. The current code creates and validates slicing plans; it does not
-yet execute a slice or claim physical-print validation. See
-[the roadmap](docs/ROADMAP.md), [daily progress log](docs/PROGRESS.md), and
-[evidence-gated promotion plan](docs/PROMOTION.md).
+Pre-alpha. A plan marked `planned` records the proposed command. It does
+not create a sliced file or establish that a physical print succeeded.
+See the [roadmap](docs/ROADMAP.md), [progress log](docs/PROGRESS.md) and
+[criteria for reporting results](docs/PROMOTION.md).
 
 ## Quick start
 
-Requirements:
-
-- Python 3.11 or newer
-- `uv`
-- Bambu Studio for the current real-machine probe
+Use Python 3.11 or newer and `uv`. Run the following commands from the
+repository root. Install Bambu Studio locally before creating a plan.
 
 ```bash
 uv sync
@@ -42,8 +34,13 @@ uv run openprintbench doctor
 uv run openprintbench doctor --json
 ```
 
-Create a plan for a 3MF that already contains its printer, process, and
-filament settings:
+Check that `doctor` reports Bambu Studio as `available`. If it reports
+`missing`, check the installation or pass the executable path to `plan`
+with `--executable`. On Windows, verify the path yourself. The current
+discovery check can accept a regular file as an executable.
+
+For a 3MF with embedded printer, process and filament settings, replace
+the input path with your project file.
 
 ```bash
 uv run openprintbench plan \
@@ -53,7 +50,7 @@ uv run openprintbench plan \
   --output-name sliced.3mf
 ```
 
-For a bare STL, provide full machine, process, and filament settings:
+For a bare STL, supply separate machine, process and filament settings.
 
 ```bash
 uv run openprintbench plan \
@@ -65,8 +62,10 @@ uv run openprintbench plan \
   --filament-settings path/to/filament.json
 ```
 
-The generated command is an argument array. OpenPrintBench does not construct
-or execute a shell string.
+Look for `"state": "planned"` in the JSON output. The `command` field is
+an argument array. OpenPrintBench does not execute it. Add
+`--manifest runs/example/plan.json` to save a copy of the plan.
+The `--output-name` option names the proposed slice.
 
 ## Development
 
